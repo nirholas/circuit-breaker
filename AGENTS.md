@@ -13,6 +13,7 @@ CircuitBreaker is a Uniswap v4 hook (Solidity 0.8.26, Foundry, EVM `cancun`). It
 - `src/libraries/`: `Chains` (v4 `PoolManager` address per chain id).
 - `src/demo/` and `script/DeployLocal.s.sol`: faucet tokens, a router and a local-chain deploy for the site's demo.
 - `test/CircuitBreakerHook.t.sol`: unit tests against a real `PoolManager`. `test/utils/ForgeTest.sol` is the shared harness.
+- `test/CircuitBreakerHook.invariant.t.sol`: stateful invariant suite. A handler drives random swaps, liquidity changes and time jumps, and checks each step against a model of the reference roll and the halt.
 - `script/Deploy.s.sol`: mines a CREATE2 salt and deploys.
 - `hook.json`: generated manifest (permissions, errors, deployments). `specURI()` points at its published copy.
 - `web/`: static site. `web/src/index.html` is the source, `web/build.mjs` writes `web/dist` (gitignored).
@@ -23,7 +24,7 @@ CircuitBreaker is a Uniswap v4 hook (Solidity 0.8.26, Foundry, EVM `cancun`). It
 ```bash
 git clone --recurse-submodules https://github.com/nirholas/circuit-breaker
 forge build
-forge test            # 13 tests
+forge test            # 13 unit tests plus a 5-invariant stateful suite
 node web/build.mjs    # builds web/dist, no npm install needed
 ```
 

@@ -164,6 +164,8 @@ forge build
 forge test
 ```
 
+`forge test` runs the unit tests in [`test/CircuitBreakerHook.t.sol`](test/CircuitBreakerHook.t.sol) and a stateful invariant suite in [`test/CircuitBreakerHook.invariant.t.sol`](test/CircuitBreakerHook.invariant.t.sol). The suite drives random swaps, liquidity changes and time jumps through a real `PoolManager` and checks that no swap lands during a halt, an open pool never rejects a swap, liquidity can always leave, the reference rolls exactly on schedule, and only a breaching swap sets a halt, for exactly `cooldownSeconds`.
+
 Foundry 1.7 or newer, Solidity 0.8.26, EVM version `cancun` (Uniswap v4 requires transient storage).
 
 ## Deploy
