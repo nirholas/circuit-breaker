@@ -145,4 +145,41 @@ contract CircuitBreakerHookTest is ForgeTest {
             vm.warp(block.timestamp + WINDOW);
         }
     }
+
+    function test_configure_canBeRepeatedUntilThePoolIsInitialized() public {
+        PoolKey memory fresh = PoolKey(currency0, currency1, 3000, 120, IHooks(address(hook)));
+        PoolId freshId = fresh.toId();
+
+        hook.configure(fresh, CircuitBreakerHook.Config(50, 30, 120));
+        hook.configure(fresh, CircuitBreakerHook.Config(700, 900, 1800));
+
+        (uint24 maxMove, uint32 window, uint32 cooldown) = hook.configOf(freshId);
+        assertEq(maxMove, 700);
+        assertEq(window, 900);
+        assertEq(cooldown, 1800);
+
+        manager.initialize(fresh, SQRT_PRICE_1_1);
+        vm.expectRevert(PoolConfigurable.PoolAlreadyInitialized.selector);
+        hook.configure(fresh, CircuitBreakerHook.Config(50, 30, 120));
+    }
+
+    function test_cooldownShorterThanWindow_tripsAgainOnTheFirstSwapAfterTheHalt() public {
+        PoolKey memory slow = PoolKey(currency0, currency1, 3000, 10, IHooks(address(hook)));
+        PoolId slowId = slow.toId();
+        hook.configure(slow, CircuitBreakerHook.Config(MAX_TICK_MOVE, 3600, 60));
+        manager.initialize(slow, SQRT_PRICE_1_1);
+        modifyLiquidityRouter.modifyLiquidity(slow, ModifyLiquidityParams(-12000, 12000, 1e19, bytes32(0)), ZERO_BYTES);
+
+        swap(slow, true, -1e18, ZERO_BYTES);
+        assertTrue(hook.isHalted(slowId));
+
+        vm.warp(block.timestamp + 60);
+        assertFalse(hook.isHalted(slowId));
+
+        // The window is an hour, so the reference has not rolled and the pool is still far from it: one more
+        // swap, however small, is measured against the old price and halts the pool again.
+        swap(slow, true, -1e14, ZERO_BYTES);
+        assertTrue(hook.isHalted(slowId));
+        assertEq(hook.haltedUntil(slowId), uint64(block.timestamp) + 60);
+    }
 }
